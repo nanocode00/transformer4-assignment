@@ -24,12 +24,44 @@ st.markdown(
     """
     <style>
     .block-container { max-width: 1280px; padding-top: 1.5rem; }
-    .movie-title { font-weight: 700; min-height: 3.2rem; margin-top: .45rem; }
+    div[data-testid="stImage"] img {
+        width: 100%;
+        aspect-ratio: 2 / 3;
+        object-fit: cover;
+        border-radius: .5rem;
+    }
+    .poster-placeholder {
+        display: flex;
+        width: 100%;
+        aspect-ratio: 2 / 3;
+        align-items: center;
+        justify-content: center;
+        border-radius: .5rem;
+        background: rgba(128, 128, 128, .12);
+        color: var(--text-color);
+        font-size: 2.5rem;
+    }
+    .movie-title {
+        display: -webkit-box;
+        height: 3.4rem;
+        margin-top: .55rem;
+        overflow: hidden;
+        font-weight: 700;
+        line-height: 1.45;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
     .movie-meta {
+        display: -webkit-box;
+        height: 3rem;
+        overflow: hidden;
         color: var(--text-color);
         opacity: .72;
         font-size: .88rem;
+        line-height: 1.45;
         margin-bottom: .35rem;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
     }
     .hero-title { font-size: 2.6rem; font-weight: 800; letter-spacing: -.04em; }
     .muted { color: var(--text-color); opacity: .72; }
@@ -139,8 +171,10 @@ def movie_grid(
                 if image:
                     st.image(image, use_container_width=True)
                 else:
-                    st.markdown("### 🎞️")
-                    st.caption("포스터 없음")
+                    st.markdown(
+                        '<div class="poster-placeholder" title="포스터 없음">🎞️</div>',
+                        unsafe_allow_html=True,
+                    )
                 title = html.escape(movie.get("title") or movie.get("original_title") or "제목 없음")
                 year = (movie.get("release_date") or "----")[:4]
                 rating = float(movie.get("vote_average") or 0)
