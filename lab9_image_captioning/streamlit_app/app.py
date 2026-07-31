@@ -9,9 +9,9 @@ from pathlib import Path
 
 import streamlit as st
 import torch
+import ctranslate2
 from PIL import Image
 from transformers import (
-    AutoModelForSeq2SeqLM,
     AutoTokenizer,
     BlipForConditionalGeneration,
     BlipProcessor,
@@ -22,7 +22,7 @@ APP_DIR = Path(__file__).resolve().parent
 LAB_DIR = APP_DIR.parent
 SAMPLE_DIR = LAB_DIR / "coco_images"
 BLIP_MODEL_NAME = "Salesforce/blip-image-captioning-base"
-NLLB_MODEL_NAME = "facebook/nllb-200-distilled-600M"
+NLLB_MODEL_DIR = APP_DIR / "nllb-200-distilled-600M-int8"
 
 
 st.set_page_config(
@@ -52,19 +52,22 @@ def load_caption_model(device: str):
     return processor, model
 
 
-def load_translation_model(device: str):
+def load_translation_model():
+    if not (NLLB_MODEL_DIR / "model.bin").is_file():
+        raise FileNotFoundError(
+            "INT8 NLLB 모델을 찾을 수 없습니다. Git LFS 파일이 내려받아졌는지 확인하세요."
+        )
     tokenizer = AutoTokenizer.from_pretrained(
-        NLLB_MODEL_NAME,
+        NLLB_MODEL_DIR,
         src_lang="eng_Latn",
     )
-    # CPU에서도 float16 가중치를 사용해 Community Cloud 메모리 사용량을 줄인다.
-    model = AutoModelForSeq2SeqLM.from_pretrained(
-        NLLB_MODEL_NAME,
-        torch_dtype=torch.float16,
-        low_cpu_mem_usage=True,
+    model = ctranslate2.Translator(
+        str(NLLB_MODEL_DIR),
+        device="cpu",
+        compute_type="int8",
+        inter_threads=1,
+        intra_threads=2,
     )
-    model = model.to(device)
-    model.eval()
     return tokenizer, model
 
 
@@ -87,19 +90,20 @@ def generate_english_caption(
 def translate_to_korean(
     text: str,
     tokenizer: AutoTokenizer,
-    model: AutoModelForSeq2SeqLM,
-    device: str,
+    model: ctranslate2.Translator,
 ) -> str:
-    inputs = tokenizer(text, return_tensors="pt", truncation=True).to(device)
-    korean_token_id = tokenizer.convert_tokens_to_ids("kor_Hang")
-    with torch.inference_mode():
-        tokens = model.generate(
-            **inputs,
-            forced_bos_token_id=korean_token_id,
-            max_new_tokens=64,
-            num_beams=4,
-        )
-    return tokenizer.decode(tokens[0], skip_special_tokens=True).strip()
+    source_tokens = tokenizer.convert_ids_to_tokens(
+        tokenizer.encode(text, truncation=True)
+    )
+    result = model.translate_batch(
+        [source_tokens],
+        target_prefix=[["kor_Hang"]],
+        beam_size=4,
+        max_decoding_length=64,
+    )[0]
+    target_tokens = result.hypotheses[0][1:]
+    target_ids = tokenizer.convert_tokens_to_ids(target_tokens)
+    return tokenizer.decode(target_ids, skip_special_tokens=True).strip()
 
 
 def release_model_memory(device: str) -> None:
@@ -230,7 +234,7 @@ with st.sidebar:
         BLIP image-captioning base
 
         **한국어 번역**  
-        NLLB-200 distilled 600M
+        NLLB-200 distilled 600M · INT8
         """
     )
 
@@ -272,11 +276,11 @@ with result_col:
                 del processor, caption_model
                 release_model_memory(device)
 
-                st.write("NLLB 영→한 번역 모델 로드")
-                tokenizer, translation_model = load_translation_model(device)
+                st.write("INT8 NLLB 영→한 번역 모델 로드")
+                tokenizer, translation_model = load_translation_model()
                 status.update(label="한국어 캡션을 생성하고 있습니다.", state="running")
                 korean_caption = translate_to_korean(
-                    english_caption, tokenizer, translation_model, device
+                    english_caption, tokenizer, translation_model
                 )
                 del tokenizer, translation_model
                 release_model_memory(device)

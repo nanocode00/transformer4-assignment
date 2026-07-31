@@ -11,6 +11,7 @@ torch>=2.2
 torchvision>=0.17
 transformers>=4.45,<5
 accelerate>=1.0,<2
+ctranslate2>=4.6,<5
 sentencepiece>=0.2,<1
 sacremoses>=0.1,<1
 ftfy>=6.2,<7
