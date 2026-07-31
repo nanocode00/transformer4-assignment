@@ -113,6 +113,27 @@ CLIP과 BLIP은 해당 기능을 처음 사용할 때 Hugging Face에서 다운�
 실행에는 시간이 걸릴 수 있습니다. INT8 NLLB 모델은 배포 시 Git LFS를 통해
 저장소와 함께 내려받습니다.
 
+## NLLB INT8 모델 변환
+
+원본 NLLB 모델을 다시 양자화하려면 프로젝트 루트에서 다음 명령을 실행합니다.
+변환 중에는 원본 모델 로딩으로 많은 메모리가 필요하므로 Cloud가 아닌 로컬
+환경에서 실행하는 것을 권장합니다.
+
+```bash
+python tools/quantize_nllb.py --force
+```
+
+다른 모델이나 출력 경로를 사용하려면 옵션을 지정할 수 있습니다.
+
+```bash
+python tools/quantize_nllb.py \
+  --model facebook/nllb-200-distilled-600M \
+  --output-dir ./nllb-int8 \
+  --force
+```
+
+생성되는 `model.bin`은 GitHub 일반 파일 제한을 초과하므로 Git LFS로 관리해야 합니다.
+
 ## 프로젝트 구조
 
 ```text
