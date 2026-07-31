@@ -1,0 +1,14 @@
+# 실행 산출물과 Python 캐시
+**/__pycache__/
+*.py[cod]
+*.log
+
+# Office 임시 잠금 파일
+~$*
+
+# Streamlit 로컬 시크릿 (루트와 각 하위 앱 모두)
+**/.streamlit/secrets.toml
+**/.streamlit/secret.toml
+
+# 122 MB 학습 원본: 앱 실행에는 사용하지 않으며 GitHub 단일 파일 제한을 초과함
+lab9_image_captioning/korean_image_captioning_dataset/
